@@ -54,6 +54,8 @@ class SystemService:
                     "date": str(p.date) if p.date else None,
                     "likes": p.likes,
                     "description": p.description,
+                    "name_en": p.name_en,
+                    "description_en": p.description_en,
                     "links": [
                         {"name": l.name, "url": l.url, "icon": l.icon} for l in p.links
                     ]
@@ -62,7 +64,9 @@ class SystemService:
             "skills": [
                 {
                     "name": s.name,
-                    "description": s.description
+                    "description": s.description,
+                    "name_en": s.name_en,
+                    "description_en": s.description_en
                 } for s in skills
             ],
             "tools": [{"name": t.name, "icon_url": t.icon_url} for t in tools],
@@ -72,6 +76,8 @@ class SystemService:
                     "position": e.position,
                     "company": e.company,
                     "description": e.description,
+                    "position_en": e.position_en,
+                    "description_en": e.description_en,
                     "start_date": str(e.start_date) if e.start_date else None,
                     "exit_date": str(e.exit_date) if e.exit_date else None,
                     "image_url": e.image_url
@@ -84,13 +90,15 @@ class SystemService:
                     "workload": c.workload,
                     "issue_date": str(c.issue_date) if c.issue_date else None,
                     "digital_certificate_url": c.digital_certificate_url,
-                    "description": c.description
+                    "description": c.description,
+                    "description_en": c.description_en
                 } for c in certificates
             ],
             "recommendations": [
                 {
                     "name_recommender": r.name_recommender,
                     "description": r.description,
+                    "description_en": r.description_en,
                     "linkedin_recommender_url": r.linkedin_recommender_url,
                     "recommender_avatar_url": r.recommender_avatar_url,
                     "date": str(r.date) if r.date else None,
@@ -125,7 +133,9 @@ class SystemService:
                         categories=valid_cats,
                         date=date.fromisoformat(p.get('date')) if p.get('date') else date.today(),
                         likes=p.get('likes', 0),
-                        description=p.get('description')
+                        description=p.get('description'),
+                        name_en=p.get('name_en'),
+                        description_en=p.get('description_en')
                     )
                     self.db.add(new_p)
                     self.db.flush()
@@ -146,7 +156,9 @@ class SystemService:
                     new_s = Skill(
                         user_id=user_id,
                         name=s.get('name', ''),
-                        description=s.get('description') or s.get('desc', '')
+                        description=s.get('description') or s.get('desc', ''),
+                        name_en=s.get('name_en'),
+                        description_en=s.get('description_en')
                     )
                     self.db.add(new_s)
                     
@@ -174,6 +186,8 @@ class SystemService:
                         position=e.get('position') or e.get('title', 'Desenvolvedor'),
                         company=e.get('company', 'Empresa Oculta'),
                         description=e.get('description') or e.get('desc', ''),
+                        position_en=e.get('position_en'),
+                        description_en=e.get('description_en'),
                         start_date=date.fromisoformat(st_date_str),
                         exit_date=date.fromisoformat(ex_date_str) if ex_date_str else None,
                         image_url=e.get('image_url')
@@ -194,7 +208,8 @@ class SystemService:
                         workload=c.get('workload', 0),
                         issue_date=date.fromisoformat(c.get('issue_date')) if c.get('issue_date') else date.today(),
                         digital_certificate_url=c.get('digital_certificate_url') or c.get('url') or f"http://cert.fake/{i}",
-                        description=c.get('description')
+                        description=c.get('description'),
+                        description_en=c.get('description_en')
                     )
                     self.db.add(new_c)
 
@@ -215,6 +230,7 @@ class SystemService:
                             experience_id=mapped_exp_id,
                             name_recommender=r.get('name_recommender') or r.get('name', ''),
                             description=r.get('description') or r.get('quote', ''),
+                            description_en=r.get('description_en'),
                             linkedin_recommender_url=r.get('linkedin_recommender_url'),
                             recommender_avatar_url=r.get('recommender_avatar_url'),
                             date=date.fromisoformat(r.get('date')) if r.get('date') else date.today()

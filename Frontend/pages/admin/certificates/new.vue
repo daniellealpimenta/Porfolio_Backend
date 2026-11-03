@@ -38,6 +38,10 @@
         <label class="block text-meta text-xs text-muted mb-2">Descrição</label>
         <textarea v-model="form.description" rows="3" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors"></textarea>
       </div>
+      <div>
+        <label class="block text-meta text-xs text-muted mb-2">Descrição em inglês (opcional)</label>
+        <textarea v-model="form.description_en" rows="3" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors"></textarea>
+      </div>
   
       
       <div v-if="errorMsg" class="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3">
@@ -72,7 +76,8 @@ const form = ref({
   workload: 0,
   digital_certificate_url: '',
   issue_date: '',
-  description: ''
+  description: '',
+  description_en: ''
 })
 
 const saving = ref(false)

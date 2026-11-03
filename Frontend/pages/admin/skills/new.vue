@@ -13,10 +13,18 @@
         <label class="block text-meta text-xs text-muted mb-2">Nome *</label>
         <input v-model="form.name" type="text" required class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
       </div>
+      <div>
+        <label class="block text-meta text-xs text-muted mb-2">Nome em inglês (opcional)</label>
+        <input v-model="form.name_en" type="text" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
+      </div>
   
       <div>
         <label class="block text-meta text-xs text-muted mb-2">Descrição *</label>
         <input v-model="form.description" type="text" required class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
+      </div>
+      <div>
+        <label class="block text-meta text-xs text-muted mb-2">Descrição em inglês (opcional)</label>
+        <input v-model="form.description_en" type="text" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
       </div>
       <div>
         <label class="block text-meta text-xs text-muted mb-2">Ícone URL</label>
@@ -52,7 +60,9 @@ const { adminUserId } = useAuth()
 
 const form = ref({
   name: '',
+  name_en: '',
   description: '',
+  description_en: '',
   icon_url: ''
 })
 

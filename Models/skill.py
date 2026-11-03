@@ -13,6 +13,9 @@ class Skill(BaseORMModel):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str] = mapped_column(nullable=False)
+    # Versões em inglês (vazio = o site usa o texto em PT)
+    name_en: Mapped[str] = mapped_column(nullable=True)
+    description_en: Mapped[str] = mapped_column(nullable=True)
     icon_url: Mapped[str] = mapped_column(nullable=True)
 
     # Relationship

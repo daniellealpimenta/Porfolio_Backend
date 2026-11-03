@@ -14,6 +14,10 @@
         <input v-model="form.name" type="text" required class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
       </div>
       <div>
+        <label class="block text-meta text-xs text-muted mb-2">Nome em inglês (opcional)</label>
+        <input v-model="form.name_en" type="text" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
+      </div>
+      <div>
         <label class="block text-meta text-xs text-muted mb-2">Ícone URL </label>
         <input v-model="form.icon_url" type="text"  class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
       </div>
@@ -22,8 +26,8 @@
         <input v-model="form.description" type="text" required class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
       </div>
       <div>
-        <label class="block text-meta text-xs text-muted mb-2">Ícone URL </label>
-        <input v-model="form.icon_url" type="text"  class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
+        <label class="block text-meta text-xs text-muted mb-2">Descrição em inglês (opcional)</label>
+        <input v-model="form.description_en" type="text" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
       </div>
       
       <div v-if="errorMsg" class="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3">
@@ -57,8 +61,10 @@ const { adminUserId } = useAuth()
 
 const form = ref({
   name: '',
+  name_en: '',
   icon_url: '',
-  description: ''
+  description: '',
+  description_en: ''
 })
 
 const saving = ref(false)

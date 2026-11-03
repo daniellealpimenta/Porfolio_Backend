@@ -3,6 +3,7 @@
     <ProjectCover
       :title="project.title"
       :categories="project.categories"
+      :image="project.cover"
       :large="large"
       class="border-b border-divider"
       :class="large ? 'aspect-[16/9] md:aspect-auto md:flex-1 md:min-h-[18rem]' : 'aspect-[16/10]'"
@@ -65,7 +66,8 @@ const plainDesc = computed(() =>
   props.project.desc
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[#>*_`~-]+/g, ' ')
+    .replace(/^\s*[-*+]\s+/gm, ' ') // marcadores de lista (hífens dentro das palavras ficam)
+    .replace(/[#>*_`~]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim(),
 )

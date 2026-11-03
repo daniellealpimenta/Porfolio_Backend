@@ -14,10 +14,18 @@
         <label class="block text-meta text-xs text-muted mb-2">Descrição (Bio)</label>
         <textarea v-model="form.description" rows="4" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text focus:outline-none focus:border-primary transition-colors"></textarea>
       </div>
+      <div>
+        <label class="block text-meta text-xs text-muted mb-2">Descrição (Bio) em inglês (opcional)</label>
+        <textarea v-model="form.description_en" rows="4" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text focus:outline-none focus:border-primary transition-colors"></textarea>
+      </div>
 
       <div>
         <label class="block text-meta text-xs text-muted mb-2">Frase Principal</label>
         <input v-model="form.main_phrase" type="text" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text focus:outline-none focus:border-primary transition-colors">
+      </div>
+      <div>
+        <label class="block text-meta text-xs text-muted mb-2">Frase Principal em inglês (opcional)</label>
+        <input v-model="form.main_phrase_en" type="text" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text focus:outline-none focus:border-primary transition-colors">
       </div>
 
       <div class="grid grid-cols-2 gap-4">
@@ -152,7 +160,9 @@ const { currentUser, adminUserId, fetchSession } = useAuth()
 const form = ref({
   name: '',
   description: '',
+  description_en: '',
   main_phrase: '',
+  main_phrase_en: '',
   email: '',
   cellphone_number: '',
   avatar_url: '',

@@ -18,6 +18,7 @@ class Certificate(BaseORMModel):
     issue_date: Mapped[date] = mapped_column(nullable=False)
     digital_certificate_url: Mapped[str] = mapped_column(nullable=False, unique=True)
     description: Mapped[str] = mapped_column(nullable=True)
+    description_en: Mapped[str] = mapped_column(nullable=True)
 
     # Relationship
     user: Mapped["User"] = relationship("User", back_populates="certificates")

@@ -6,6 +6,8 @@ from uuid import UUID
 class SkillBase(BaseModel):
     name: str
     description: str
+    name_en: Optional[str] = None
+    description_en: Optional[str] = None
     icon_url: Optional[str] = None
 
 class SkillCreate(SkillBase):
@@ -14,6 +16,8 @@ class SkillCreate(SkillBase):
 class SkillUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
+    name_en: Optional[str] = None
+    description_en: Optional[str] = None
     icon_url: Optional[str] = None
 
 class SkillResponse(SkillBase):

@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from Models.project import Project
 from Schemas.project import ProjectCreate, ProjectResponse, ProjectBase, Category, ProjectUpdate
 from uuid import UUID
@@ -33,7 +33,8 @@ class ProjectRepository:
         return self.db.query(Project).filter(Project.categories.any(category.value)).all()
 
     def get_by_user_id(self, user_id: UUID) -> list[Project]:
-        return self.db.query(Project).filter(Project.user_id == user_id).all()
+        # As imagens vêm numa consulta só (pra capa de cada card), em vez de uma por projeto
+        return self.db.query(Project).options(selectinload(Project.images)).filter(Project.user_id == user_id).all()
 
     def update(self, project_id: UUID, project_data: ProjectUpdate) -> Project | None:
         projeto = self.get_by_id(project_id)

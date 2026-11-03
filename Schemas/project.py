@@ -19,6 +19,8 @@ class ProjectBase(BaseModel):
     categories: List[Category] = Field(min_length=1, example=["FullStack", "Mobile"])
     date: Date = Field(example="2023-08-15")
     description: Optional[str] = Field(None, example="Projeto de automação financeira...")
+    name_en: Optional[str] = None
+    description_en: Optional[str] = None
 
 class ProjectCreate(ProjectBase):
     # Ignorado/sobrescrito pelo backend com o dono real da sessão autenticada —
@@ -30,6 +32,8 @@ class ProjectUpdate(BaseModel):
     categories: Optional[List[Category]] = Field(default=None, min_length=1)
     date: Optional[Date] = None
     description: Optional[str] = None
+    name_en: Optional[str] = None
+    description_en: Optional[str] = None
     likes: Optional[int] = None
 
 class LikeIn(BaseModel):
@@ -40,6 +44,7 @@ class ProjectResponse(ProjectBase):
     id: UUID
     user_id: UUID
     likes: int
+    cover_image: Optional[str] = None
     
     created_at: datetime
     updated_at: datetime

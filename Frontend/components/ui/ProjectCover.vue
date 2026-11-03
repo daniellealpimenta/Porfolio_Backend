@@ -1,12 +1,20 @@
 <template>
   <div class="project-cover relative overflow-hidden bg-surface" :style="{ '--tone': `var(${tone})` }">
-    <img
-      v-if="image"
-      :src="image"
-      :alt="''"
-      loading="lazy"
-      class="absolute inset-0 w-full h-full object-cover"
-    />
+    <!-- Imagem horizontal preenche a capa. Print de celular (vertical) aparece
+         inteiro, com uma cópia desfocada no fundo, em vez de cortar a tela do app -->
+    <template v-if="image && !failed">
+      <img v-if="portrait" :src="image" alt="" aria-hidden="true" loading="lazy" class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60" />
+      <img
+        :src="image"
+        :alt="alt || ''"
+        loading="lazy"
+        ref="imgEl"
+        class="cover-img absolute"
+        :class="portrait ? 'inset-y-[6%] left-1/2 -translate-x-1/2 h-[88%] w-auto rounded-md shadow-lg' : 'inset-0 w-full h-full object-cover'"
+        @load="onLoad"
+        @error="failed = true"
+      />
+    </template>
     <template v-else>
       <!-- Hachura em linha, a mesma do avatar, na cor da categoria -->
       <svg class="absolute inset-0 w-full h-full" aria-hidden="true" preserveAspectRatio="none">
@@ -28,16 +36,34 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 
 const props = defineProps<{
   title: string
   categories?: string[]
   image?: string | null
+  alt?: string // vazio nos cards, onde o título ao lado já descreve o projeto
   large?: boolean
 }>()
 
 const patternId = `hatch-${useId()}`
+
+const imgEl = ref<HTMLImageElement | null>(null)
+const portrait = ref(false)
+const failed = ref(false) // imagem fora do ar: volta pra capa desenhada
+function measure(img: HTMLImageElement) {
+  portrait.value = img.naturalHeight > img.naturalWidth
+}
+function onLoad(e: Event) {
+  measure(e.target as HTMLImageElement)
+}
+watch(() => props.image, () => { portrait.value = false; failed.value = false })
+// Com SSR a imagem pode terminar de carregar antes do Vue ligar o @load
+onMounted(() => {
+  if (!imgEl.value?.complete) return
+  if (imgEl.value.naturalWidth) measure(imgEl.value)
+  else failed.value = true
+})
 
 // Cor da categoria principal (tokens da paleta ativa, então segue tema e modo)
 const TONES: Record<string, string> = {
@@ -70,6 +96,10 @@ const initials = computed(() =>
   display: grid;
   place-items: center;
 }
+.cover-img {
+  /* "scale" e não "transform", pra não desfazer o translate que centraliza o print vertical */
+  transition: scale var(--dur-slow) var(--ease-out);
+}
 .hatch {
   opacity: 0.55;
   transition: transform var(--dur-slow) var(--ease-out);
@@ -83,5 +113,9 @@ const initials = computed(() =>
 .group:hover .project-cover .hatch,
 .group:focus-within .project-cover .hatch {
   transform: translateX(-12px);
+}
+.group:hover .project-cover .cover-img,
+.group:focus-within .project-cover .cover-img {
+  scale: 1.03;
 }
 </style>

@@ -13,6 +13,10 @@
         <input v-model="form.position" type="text" required class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
       </div>
       <div>
+        <label class="block text-meta text-xs text-muted mb-2">Cargo / Título em inglês (opcional)</label>
+        <input v-model="form.position_en" type="text" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
+      </div>
+      <div>
         <label class="block text-meta text-xs text-muted mb-2">Empresa *</label>
         <input v-model="form.company" type="text" required class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors">
       </div>
@@ -27,6 +31,10 @@
       <div>
         <label class="block text-meta text-xs text-muted mb-2">Descrição *</label>
         <textarea v-model="form.description" rows="3" required class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors"></textarea>
+      </div>
+      <div>
+        <label class="block text-meta text-xs text-muted mb-2">Descrição em inglês (opcional)</label>
+        <textarea v-model="form.description_en" rows="3" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors"></textarea>
       </div>
       <div>
         <label class="block text-meta text-xs text-muted mb-2">URL da Imagem</label>
@@ -64,8 +72,10 @@ const { adminUserId } = useAuth()
 
 const form = ref({
   position: '',
+  position_en: '',
   company: '',
   description: '',
+  description_en: '',
   image_url: '',
   start_date: '',
   exit_date: ''

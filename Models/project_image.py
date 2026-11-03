@@ -13,6 +13,7 @@ class ProjectImage(BaseORMModel):
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"), nullable=False)
     image_path: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str] = mapped_column(nullable=True)
+    description_en: Mapped[str] = mapped_column(nullable=True)
 
     # Relationship
     project: Mapped["Project"] = relationship("Project", back_populates="images")

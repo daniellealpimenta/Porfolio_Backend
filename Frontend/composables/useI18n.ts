@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { useLanguage } from './useLanguage'
 
 // Textos da interface em PT e EN. Os textos que vêm do banco (bio, projetos,
-// experiências) continuam no idioma em que foram cadastrados.
+// experiências) têm campos *_en próprios, trocados em usePortfolioApi().applyLanguage.
 const messages = {
   pt: {
     // Rótulos da navegação mantidos em inglês nos dois idiomas (como já eram)

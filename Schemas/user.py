@@ -16,6 +16,8 @@ class UserBase(BaseModel):
     description: Optional[str] = None
     birth_date: Optional[Date] = None
     main_phrase: Optional[str] = None
+    description_en: Optional[str] = None
+    main_phrase_en: Optional[str] = None
     email: EmailStr
     cellphone_number: Optional[str] = None
     avatar_url: Optional[str] = None
@@ -37,6 +39,8 @@ class UserUpdate(BaseModel):
     description: Optional[str] = None
     birth_date: Optional[Date] = None
     main_phrase: Optional[str] = None
+    description_en: Optional[str] = None
+    main_phrase_en: Optional[str] = None
     email: Optional[EmailStr] = None
     cellphone_number: Optional[str] = None
     avatar_url: Optional[str] = None
@@ -66,6 +70,8 @@ class UserPublicResponse(BaseModel):
     username: Optional[str] = None
     description: Optional[str] = None
     main_phrase: Optional[str] = None
+    description_en: Optional[str] = None
+    main_phrase_en: Optional[str] = None
     cellphone_number: Optional[str] = None
     avatar_url: Optional[str] = None
     linkedin_url: Optional[str] = None

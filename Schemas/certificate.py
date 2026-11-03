@@ -10,6 +10,7 @@ class CertificateBase(BaseModel):
     issue_date: Date
     digital_certificate_url: str
     description: Optional[str] = None
+    description_en: Optional[str] = None
 
 class CertificateCreate(CertificateBase):
     user_id: Optional[UUID] = None  # sobrescrito pelo backend com o dono da sessão
@@ -21,6 +22,7 @@ class CertificateUpdate(BaseModel):
     issue_date: Optional[Date] = None
     digital_certificate_url: Optional[str] = None
     description: Optional[str] = None
+    description_en: Optional[str] = None
 
 class CertificateResponse(CertificateBase):
     id: UUID

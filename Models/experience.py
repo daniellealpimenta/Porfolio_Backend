@@ -17,6 +17,9 @@ class Experience(BaseORMModel):
     position: Mapped[str] = mapped_column(nullable=False)
     company: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str] = mapped_column(nullable=False)
+    # Versões em inglês (vazio = o site usa o texto em PT)
+    position_en: Mapped[str] = mapped_column(nullable=True)
+    description_en: Mapped[str] = mapped_column(nullable=True)
     start_date: Mapped[date] = mapped_column(nullable=False)
     exit_date: Mapped[date] = mapped_column(nullable=True)
 

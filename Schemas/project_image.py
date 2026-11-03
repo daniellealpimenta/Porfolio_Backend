@@ -6,6 +6,7 @@ from uuid import UUID
 class ProjectImageBase(BaseModel):
     image_path: str
     description: Optional[str] = None
+    description_en: Optional[str] = None
 
 class ProjectImageCreate(ProjectImageBase):
     project_id: UUID
@@ -13,6 +14,7 @@ class ProjectImageCreate(ProjectImageBase):
 class ProjectImageUpdate(BaseModel):
     image_path: Optional[str] = None
     description: Optional[str] = None
+    description_en: Optional[str] = None
 
 class ProjectImageResponse(ProjectImageBase):
     id: UUID

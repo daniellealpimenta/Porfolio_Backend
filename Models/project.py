@@ -26,9 +26,23 @@ class Project(BaseORMModel):
     likes: Mapped[int] = mapped_column(default=0, nullable=False)
     date: Mapped[Date] = mapped_column(nullable=False)
     description: Mapped[str] = mapped_column(nullable=True)
+    # Versões em inglês (vazio = o site usa o texto em PT)
+    name_en: Mapped[str] = mapped_column(nullable=True)
+    description_en: Mapped[str] = mapped_column(nullable=True)
 
     # Relationship
     user: Mapped["User"] = relationship("User", back_populates="projects")
     tools: Mapped[list["Tool"]] = relationship(secondary="project_tool", back_populates="projects")
-    images: Mapped[list["ProjectImage"]] = relationship("ProjectImage", back_populates="project", cascade="all, delete-orphan", passive_deletes=True)
+    images: Mapped[list["ProjectImage"]] = relationship(
+        "ProjectImage", back_populates="project", cascade="all, delete-orphan", passive_deletes=True,
+        order_by="[ProjectImage.created_at, ProjectImage.id]",
+    )
     links: Mapped[list["ProjectLink"]] = relationship("ProjectLink", back_populates="project", cascade="all, delete-orphan", passive_deletes=True)
+
+    @property
+    def cover_image(self) -> str | None:
+        """Primeira imagem do projeto (vídeos não servem de capa); None = capa desenhada."""
+        for image in self.images:
+            if not image.image_path.lower().endswith((".mp4", ".webm", ".mov")):
+                return image.image_path
+        return None

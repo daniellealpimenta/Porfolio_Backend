@@ -21,7 +21,9 @@ class ProjectImageRepository:
         return self.db.query(ProjectImage).filter(ProjectImage.id == image_id).first()
 
     def get_by_project_id(self, project_id: UUID) -> list[ProjectImage]:
-        return self.db.query(ProjectImage).filter(ProjectImage.project_id == project_id).all()
+        # Mesma ordem de Project.images, pra mídia principal da página bater com a capa do card
+        return (self.db.query(ProjectImage).filter(ProjectImage.project_id == project_id)
+                .order_by(ProjectImage.created_at, ProjectImage.id).all())
 
     def update(self, image_id: UUID, image_data: ProjectImageUpdate) -> ProjectImage | None:
         imagem = self.get_by_id(image_id)

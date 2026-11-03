@@ -7,6 +7,8 @@ class ExperienceBase(BaseModel):
     position: str
     company: str
     description: str
+    position_en: Optional[str] = None
+    description_en: Optional[str] = None
     start_date: Date
     exit_date: Optional[Date] = None
     image_url: Optional[str] = None
@@ -18,6 +20,8 @@ class ExperienceUpdate(BaseModel):
     position: Optional[str] = None
     company: Optional[str] = None
     description: Optional[str] = None
+    position_en: Optional[str] = None
+    description_en: Optional[str] = None
     start_date: Optional[Date] = None
     exit_date: Optional[Date] = None
     image_url: Optional[str] = None

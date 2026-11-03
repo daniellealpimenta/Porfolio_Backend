@@ -12,6 +12,10 @@
         <label class="block text-meta text-xs text-muted mb-2">Nome do Projeto *</label>
         <input v-model="form.name" type="text" required class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text focus:outline-none focus:border-primary transition-colors">
       </div>
+      <div>
+        <label class="block text-meta text-xs text-muted mb-2">Nome do Projeto em inglês (opcional)</label>
+        <input v-model="form.name_en" type="text" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text focus:outline-none focus:border-primary transition-colors">
+      </div>
 
       <div>
         <label class="block text-meta text-xs text-muted mb-2">Data do Projeto * (o ano aparece no site)</label>
@@ -39,6 +43,10 @@
       <div>
         <label class="block text-meta text-xs text-muted mb-2">Descrição</label>
         <textarea v-model="form.description" rows="4" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text focus:outline-none focus:border-primary transition-colors"></textarea>
+      </div>
+      <div>
+        <label class="block text-meta text-xs text-muted mb-2">Descrição em inglês (opcional)</label>
+        <textarea v-model="form.description_en" rows="4" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text focus:outline-none focus:border-primary transition-colors"></textarea>
       </div>
 
       <div>
@@ -80,8 +88,10 @@ const categoryOptions = ['FrontEnd', 'BackEnd', 'FullStack', 'DataScience', 'Gam
 
 const form = ref({
   name: '',
+  name_en: '',
   categories: [] as string[],
   description: '',
+  description_en: '',
   date: ''
 })
 

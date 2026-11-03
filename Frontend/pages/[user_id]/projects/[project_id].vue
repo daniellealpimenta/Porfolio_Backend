@@ -31,7 +31,16 @@
             <source :src="videoMedia.image_path" />
             {{ t('project.noVideo') }}
           </video>
-          <img v-else-if="imageMedias.length" :src="imageMedias[0].image_path" :alt="imageMedias[0].description || ''" class="w-full aspect-video object-cover" />
+          <!-- Mesma capa dos cards: print de celular aparece inteiro em vez de cortado -->
+          <ProjectCover
+            v-else-if="imageMedias.length"
+            :title="project.title"
+            :categories="project.categories"
+            :image="imageMedias[0].image_path"
+            :alt="pickLang(imageMedias[0], 'description', lang)"
+            large
+            class="w-full aspect-video"
+          />
           <ProjectCover v-else :title="project.title" :categories="project.categories" large class="aspect-[21/9]" />
         </div>
 
@@ -39,11 +48,16 @@
 
         <section v-if="galleryImages.length" class="flex flex-col gap-6 pt-12 border-t border-divider" aria-labelledby="gallery-title">
           <h2 id="gallery-title" class="title-section" data-reveal>{{ t('project.gallery') }}</h2>
-          <div class="grid gap-6 md:grid-cols-2">
-            <figure v-for="(img, idx) in galleryImages" :key="idx" class="card overflow-hidden" data-reveal>
-              <img :src="img.image_path" :alt="img.description || ''" loading="lazy" class="w-full h-auto" />
-              <figcaption v-if="img.description" class="p-4 text-sm text-muted border-t border-divider">{{ img.description }}</figcaption>
-            </figure>
+          <!-- Mosaico: cada imagem ocupa a largura da coluna com a proporção original e
+               entra na coluna mais baixa, então prints de iPad e de iPhone se encaixam sem
+               buraco e com o mesmo espaço entre todos -->
+          <div v-if="galleryReady" class="grid gap-4 items-start" :style="{ gridTemplateColumns: `repeat(${galleryColumns.length}, minmax(0, 1fr))` }">
+            <div v-for="(column, c) in galleryColumns" :key="c" class="flex flex-col gap-4">
+              <figure v-for="img in column" :key="img.image_path" class="card overflow-hidden" data-reveal>
+                <img :src="img.image_path" :alt="pickLang(img, 'description', lang)" class="block w-full h-auto" />
+                <figcaption v-if="img.description" class="px-4 py-3 text-sm text-muted border-t border-divider">{{ pickLang(img, 'description', lang) }}</figcaption>
+              </figure>
+            </div>
           </div>
         </section>
       </article>
@@ -57,10 +71,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { marked } from 'marked'
-import { usePortfolioApi, type ProjectLink } from '~/composables/usePortfolioApi'
+import { usePortfolioApi, pickLang, type ProjectLink } from '~/composables/usePortfolioApi'
 import { useI18n } from '~/composables/useI18n'
 import { useReveal } from '~/composables/useReveal'
 import IconRenderer from '~/components/ui/IconRenderer.vue'
@@ -69,7 +83,7 @@ import ProjectCover from '~/components/ui/ProjectCover.vue'
 const route = useRoute()
 const projectId = route.params.project_id as string
 const { projects, loadData, getProjectImages, getProjectLinks } = usePortfolioApi()
-const { t } = useI18n()
+const { t, lang } = useI18n()
 
 const loading = ref(true)
 const projectMedias = ref<any[]>([])
@@ -86,9 +100,48 @@ const imageMedias = computed(() => projectMedias.value.filter(m => m.image_path 
 // Sem vídeo, a primeira imagem vira a mídia principal e não se repete na galeria
 const galleryImages = computed(() => (videoMedia.value ? imageMedias.value : imageMedias.value.slice(1)))
 
-useReveal(pageRef, () => [loading.value, projectMedias.value.length])
+// Proporção (altura / largura) de cada imagem da galeria, medida antes de montar o
+// mosaico: sem ela não dá pra saber qual coluna está mais baixa
+const ratios = ref<Record<string, number>>({})
+const galleryReady = ref(false)
+watch(galleryImages, async imgs => {
+  galleryReady.value = false
+  await Promise.all(imgs.map(img => new Promise<void>(resolve => {
+    const probe = new Image()
+    probe.onload = () => { ratios.value[img.image_path] = probe.naturalHeight / probe.naturalWidth; resolve() }
+    probe.onerror = () => resolve() // imagem fora do ar: entra como quadrada
+    probe.src = img.image_path
+  })))
+  galleryReady.value = true
+})
+
+// Prints verticais (celular) pedem colunas mais estreitas; horizontais, mais largas
+const maxColumns = computed(() => {
+  const r = galleryImages.value.map(img => ratios.value[img.image_path] ?? 1)
+  return r.filter(x => x > 1).length > r.length / 2 ? 3 : 2
+})
+const viewportColumns = ref(1)
+function updateViewport() {
+  viewportColumns.value = window.matchMedia('(min-width: 1024px)').matches ? 3 : window.matchMedia('(min-width: 640px)').matches ? 2 : 1
+}
+
+const galleryColumns = computed(() => {
+  const count = Math.max(1, Math.min(maxColumns.value, viewportColumns.value, galleryImages.value.length))
+  const columns: any[][] = Array.from({ length: count }, () => [])
+  const heights = new Array(count).fill(0)
+  for (const img of galleryImages.value) {
+    const shortest = heights.indexOf(Math.min(...heights))
+    columns[shortest].push(img)
+    heights[shortest] += (ratios.value[img.image_path] ?? 1) + 0.15 // + legenda e espaço
+  }
+  return columns
+})
+
+useReveal(pageRef, () => [loading.value, projectMedias.value.length, galleryReady.value, galleryColumns.value.length])
 
 onMounted(async () => {
+  updateViewport()
+  window.addEventListener('resize', updateViewport)
   if (projects.value.length === 0) {
     await loadData(route.params.user_id as string)
   }
@@ -99,6 +152,7 @@ onMounted(async () => {
   }
   loading.value = false
 })
+onUnmounted(() => window.removeEventListener('resize', updateViewport))
 </script>
 
 <style>

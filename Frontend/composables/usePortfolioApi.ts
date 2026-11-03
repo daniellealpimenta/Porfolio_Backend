@@ -7,6 +7,7 @@ export interface Project {
   cat: 'mobile' | 'back' | 'data' | string // balde simplificado, usado pelas abas de filtro do site público
   categories: string[] // categorias reais (podem ser mais de uma), usadas no admin e nos badges
   desc: string // vazio quando o projeto não tem descrição
+  cover?: string | null // primeira imagem do projeto; sem ela, o card desenha a capa
   date?: string // ISO, usado pra ordenar do mais recente pro mais antigo
 }
 
@@ -88,6 +89,11 @@ function normalizeCategory(categories?: string[]): string {
   return 'back'
 }
 
+// Texto do banco no idioma do site. Sem a versão em inglês cadastrada, mostra o PT.
+export function pickLang(raw: any, field: string, lang: 'pt' | 'en'): string {
+  return (lang === 'en' && raw?.[`${field}_en`]) || raw?.[field] || ''
+}
+
 // Identificador anônimo persistido em cookie — usado só pra saber, no backend,
 // se ESTE navegador já curtiu um projeto (sem precisar de login de visitante).
 function getVisitorId(): string {
@@ -96,6 +102,10 @@ function getVisitorId(): string {
     cookie.value = crypto.randomUUID()
   }
   return cookie.value
+}
+
+function indexById(list: any[]): Record<string, any> {
+  return Object.fromEntries(list.map(item => [item.id, item]))
 }
 
 export function usePortfolioApi() {
@@ -108,6 +118,9 @@ export function usePortfolioApi() {
   const certificates = useState<Certificate[]>('portfolio-certificates', () => [])
   const testimonials = useState<Testimonial[]>('portfolio-testimonials', () => [])
   const loading = useState('portfolio-loading', () => false)
+  // Respostas cruas da API (com os campos PT e _en), pra trocar de idioma sem buscar de novo
+  const raw = useState<Record<string, Record<string, any>>>('portfolio-raw', () => ({}))
+  const { lang } = useLanguage()
   // Guarda pra quem os dados atuais foram carregados — evita refazer a busca
   // inteira toda vez que o usuário navega de volta pra uma página já visitada.
   const loadedFor = useState<string | null>('portfolio-loaded-for', () => null)
@@ -128,7 +141,8 @@ export function usePortfolioApi() {
       const userRes = await $fetch<any>(`${API_BASE_URL}/users/${userIdOrUsername}`, { timeout: 8000 }).catch(() => null)
 
       if (userRes) {
-        user.value = userRes
+        raw.value = { user: userRes }
+        user.value = { ...userRes }
         const actualUserId = userRes.id // Always the UUID
         const visitorId = getVisitorId()
 
@@ -149,6 +163,7 @@ export function usePortfolioApi() {
         const likedIds = new Set(likedRes.status === 'fulfilled' ? likedRes.value : [])
 
         if (projRes.status === 'fulfilled' && Array.isArray(projRes.value)) {
+          raw.value.projects = indexById(projRes.value)
           projects.value = projRes.value
             .map(p => ({
               id: p.id,
@@ -159,6 +174,7 @@ export function usePortfolioApi() {
               cat: normalizeCategory(p.categories),
               categories: p.categories || [],
               desc: p.description || p.desc || '',
+              cover: p.cover_image || null,
               date: p.date || ''
             }))
             .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
@@ -169,10 +185,12 @@ export function usePortfolioApi() {
         }
 
         if (skillRes.status === 'fulfilled' && Array.isArray(skillRes.value)) {
+          raw.value.skills = indexById(skillRes.value)
           skills.value = skillRes.value.map(s => ({ id: s.id, name: s.name, desc: s.description || s.desc }))
         }
 
         if (expRes.status === 'fulfilled' && Array.isArray(expRes.value)) {
+          raw.value.experiences = indexById(expRes.value)
           experiences.value = expRes.value
             .map(e => ({
               id: e.id,
@@ -187,6 +205,7 @@ export function usePortfolioApi() {
         }
 
         if (certRes.status === 'fulfilled' && Array.isArray(certRes.value)) {
+          raw.value.certificates = indexById(certRes.value)
           certificates.value = certRes.value.map(c => ({ 
             id: c.id, 
             title: c.name_course || c.name || c.title, 
@@ -199,6 +218,7 @@ export function usePortfolioApi() {
         }
 
         if (testRes.status === 'fulfilled' && Array.isArray(testRes.value)) {
+          raw.value.testimonials = indexById(testRes.value)
           testimonials.value = testRes.value.map(r => ({ 
             id: r.id, 
             name: r.name_recommender || r.author || r.name, 
@@ -211,12 +231,43 @@ export function usePortfolioApi() {
           }))
         }
 
+        applyLanguage()
         loadedFor.value = userIdOrUsername
       }
     } catch (e) {
       console.warn('Erro ao buscar API backend:', e)
     } finally {
       loading.value = false
+    }
+  }
+
+  // Troca, no lugar, os textos que vêm do banco pro idioma atual. Altera os
+  // objetos existentes (e não recria as listas) pra não perder curtidas e afins.
+  function applyLanguage(l: 'pt' | 'en' = lang.value) {
+    const r = raw.value
+    if (user.value && r.user) {
+      user.value.description = pickLang(r.user, 'description', l)
+      user.value.main_phrase = pickLang(r.user, 'main_phrase', l) || null
+    }
+    for (const p of projects.value) {
+      const src = r.projects?.[p.id]
+      if (src) { p.title = pickLang(src, 'name', l); p.desc = pickLang(src, 'description', l) }
+    }
+    for (const s of skills.value) {
+      const src = r.skills?.[s.id]
+      if (src) { s.name = pickLang(src, 'name', l); s.desc = pickLang(src, 'description', l) }
+    }
+    for (const e of experiences.value) {
+      const src = r.experiences?.[e.id]
+      if (src) { e.title = pickLang(src, 'position', l); e.desc = pickLang(src, 'description', l) }
+    }
+    for (const c of certificates.value) {
+      const src = r.certificates?.[c.id]
+      if (src) c.description = pickLang(src, 'description', l)
+    }
+    for (const t of testimonials.value) {
+      const src = r.testimonials?.[t.id]
+      if (src) { t.quote = pickLang(src, 'description', l); t.description = t.quote }
     }
   }
 
@@ -406,6 +457,7 @@ export function usePortfolioApi() {
     testimonials,
     loading,
     loadData,
+    applyLanguage,
     updateUser,
     createProject,
     updateProject,

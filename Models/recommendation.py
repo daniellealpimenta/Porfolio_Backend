@@ -16,6 +16,7 @@ class Recommendation(BaseORMModel):
     experience_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("experience.id", ondelete="CASCADE"), nullable=False)
     name_recommender: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str] = mapped_column(nullable=False)
+    description_en: Mapped[str] = mapped_column(nullable=True)
     linkedin_recommender_url: Mapped[str] = mapped_column(nullable=True)
     recommender_avatar_url: Mapped[str] = mapped_column(nullable=True)
     date: Mapped[Date] = mapped_column(nullable=True)
