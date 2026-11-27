@@ -462,8 +462,15 @@ body.light .iris-shape {
   width: 10px;
   height: 10px;
   border-radius: 999px;
+  border: 2px solid var(--color-primary);
   background: var(--color-primary);
   box-shadow: 0 0 0 4px var(--color-background);
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
+}
+/* Marco ainda não alcançado pela linha (só quando o JS liga o preenchimento no scroll) */
+[data-armed] .timeline-dot:not(.is-reached) {
+  background: var(--color-background);
+  border-color: var(--color-border);
 }
 
 #experiences-timeline {
@@ -713,7 +720,25 @@ body[data-theme]:not([data-theme="refined"]) {
    (classe .reveal-ready no <html>), então sem JS a página fica completa. */
 .reveal-ready [data-reveal]:not([data-revealed]) { opacity: 0; }
 
-/* Transição de página (Nuxt <NuxtPage :transition>) */
+/* Transição de página com View Transitions (Chrome, Edge, Safari 18+): a capa do
+   card leva até a mídia da página do projeto (o mesmo view-transition-name nos dois
+   lados) e o resto da página sai em 180ms e entra subindo 12px em 320ms. Onde o
+   navegador não suporta, vale a transição do Vue logo abaixo (app.vue escolhe). */
+::view-transition-old(root) { animation: vt-fade-out var(--dur-fast) ease-in both; }
+::view-transition-new(root) { animation: vt-rise-in var(--dur-base) var(--ease-out) 120ms both; }
+::view-transition-group(*) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: cubic-bezier(0.645, 0.045, 0.355, 1); /* GSAP power3.inOut */
+}
+/* O cabeçalho fica parado e por cima da capa que cresce */
+.site-header { view-transition-name: site-header; }
+::view-transition-group(site-header) { animation: none; z-index: 2; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-rise-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* Transição de página (Nuxt <NuxtPage :transition>), para navegadores sem View Transitions */
 .page-enter-active { transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
 .page-leave-active { transition: opacity var(--dur-fast) ease-in; }
 .page-enter-from { opacity: 0; transform: translateY(12px); }

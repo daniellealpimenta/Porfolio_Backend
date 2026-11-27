@@ -1,13 +1,14 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from uuid import UUID
 
 from Core.database import get_db
 from Core.deps import get_current_user
-from Core.limiter import limiter
+from Core.limiter import client_ip, limiter
+from Core.security import create_visitor_token, hash_ip, verify_visitor_token
 from fastapi import Request
 from Models.user import User
-from Schemas.project import ProjectCreate, ProjectResponse, ProjectUpdate, LikeIn
+from Schemas.project import ProjectCreate, ProjectResponse, ProjectUpdate, LikeIn, VisitorOut
 from Services.project import ProjectService
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
@@ -50,20 +51,35 @@ def delete_project(project_id: UUID, current_user: User = Depends(get_current_us
 # Curtidas seguem públicas (qualquer visitante do portfólio pode curtir),
 # mas isoladas num endpoint dedicado que só incrementa/decrementa — não dá
 # pra sobrescrever nenhum outro campo do projeto por aqui. Um mesmo visitante
-# (identificado por um id anônimo salvo em cookie, não é login) só conta uma vez.
+# (identificado por um id anônimo assinado pela API e salvo em cookie, não é
+# login) só conta uma vez, e cada rede (IP) dá no máximo MAX_LIKES_PER_IP.
+def _visitor_or_401(token: str) -> str:
+    visitor_id = verify_visitor_token(token)
+    if not visitor_id:
+        raise HTTPException(status_code=401, detail="Visitante inválido.")
+    return visitor_id
+
+# O limite por IP é o que impede um script de gerar visitantes à vontade
+@router.post("/visitor", response_model=VisitorOut)
+@limiter.limit("10/hour")
+def create_visitor(request: Request):
+    return {"visitor_id": create_visitor_token()}
+
 @router.post("/{project_id}/like", response_model=ProjectResponse)
 @limiter.limit("30/minute")
 def like_project(request: Request, project_id: UUID, body: LikeIn, db: Session = Depends(get_db)):
     service = ProjectService(db)
-    return service.like_project(project_id, body.visitor_id)
+    return service.like_project(project_id, _visitor_or_401(body.visitor_id), hash_ip(client_ip(request)))
 
 @router.post("/{project_id}/unlike", response_model=ProjectResponse)
 @limiter.limit("30/minute")
 def unlike_project(request: Request, project_id: UUID, body: LikeIn, db: Session = Depends(get_db)):
     service = ProjectService(db)
-    return service.unlike_project(project_id, body.visitor_id)
+    return service.unlike_project(project_id, _visitor_or_401(body.visitor_id))
 
 @router.get("/liked/{visitor_id}", response_model=list[UUID])
 def get_liked_projects(visitor_id: str, db: Session = Depends(get_db)):
     service = ProjectService(db)
-    return service.get_liked_project_ids(visitor_id)
+    # Token antigo ou forjado: ninguém curtiu nada ainda
+    real_id = verify_visitor_token(visitor_id)
+    return service.get_liked_project_ids(real_id) if real_id else []

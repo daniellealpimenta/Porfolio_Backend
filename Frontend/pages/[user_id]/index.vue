@@ -14,9 +14,10 @@
         <div class="flex flex-col gap-5 max-w-prose">
           <span class="eyebrow" data-hero>{{ t('hero.role') }}</span>
           <h1 class="hero-statement font-semibold text-text text-balance" data-hero>
-            <TypedText :text="user?.main_phrase || t('hero.fallbackPhrase')" />
+            <TypedText :text="user?.main_phrase || t('hero.fallbackPhrase')" @done="typedDone = true" />
           </h1>
           <p class="text-lead whitespace-pre-line" data-hero>{{ user?.description }}</p>
+          <ProofStrip :items="proof" :play="typedDone" data-hero />
 
           <div class="flex flex-wrap items-center gap-3 pt-2" data-hero>
             <a href="#projetos" class="btn btn-primary" data-magnetic @click.prevent="scrollTo('projetos')">
@@ -41,15 +42,15 @@
           </template>
         </SectionHeading>
 
-        <!-- O mais recente em destaque; os dois seguintes ao lado -->
+        <!-- O fixado (ou o mais curtido) em destaque; os dois seguintes ao lado -->
         <div class="grid gap-6 md:grid-cols-3 md:grid-rows-2">
           <div
-            v-for="(project, i) in recentProjects"
+            v-for="(project, i) in featuredProjects"
             :key="project.id"
             data-reveal
             :class="i === 0 ? 'md:col-span-2 md:row-span-2' : ''"
           >
-            <ProjectCard :project="project" :to="`${base}/projects/${project.id}`" :large="i === 0" />
+            <ProjectCard :project="project" :to="`${base}/projects/${project.id}`" :large="i === 0" :popular="popularIds.has(project.id)" />
           </div>
         </div>
       </div>
@@ -136,7 +137,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { gsap } from 'gsap'
-import { usePortfolioApi } from '~/composables/usePortfolioApi'
+import { usePortfolioApi, rankProjects, popularProjectIds } from '~/composables/usePortfolioApi'
 import { useI18n } from '~/composables/useI18n'
 import { useFileUrl } from '~/composables/useFileUrl'
 import { useReveal } from '~/composables/useReveal'
@@ -149,6 +150,7 @@ import ExperienceTimeline from '~/components/ExperienceTimeline.vue'
 import RecommendationList from '~/components/RecommendationList.vue'
 import ContactForm from '~/components/ContactForm.vue'
 import SocialLinks from '~/components/SocialLinks.vue'
+import ProofStrip, { type ProofItem } from '~/components/ProofStrip.vue'
 
 const route = useRoute()
 const { user, projects, tools, skills, experiences, testimonials, loadData } = usePortfolioApi()
@@ -156,7 +158,17 @@ const { t, lang } = useI18n()
 const fileUrl = useFileUrl()
 
 const base = computed(() => `/${route.params.user_id}`)
-const recentProjects = computed(() => projects.value.slice(0, 3))
+const featuredProjects = computed(() => rankProjects(projects.value).slice(0, 3))
+const popularIds = computed(() => popularProjectIds(projects.value))
+
+// Provas do topo. Os dois primeiros vêm da App Store: atualize ao publicar outro app
+// ou quando a nota do Croak mudar
+const typedDone = ref(false)
+const proof = computed<ProofItem[]>(() => [
+  { value: 2, label: t('proof.apps') },
+  { value: 4.9, decimals: 1, stars: true, label: t('proof.rating') },
+  { value: projects.value.length, label: t('proof.projects') },
+])
 
 const resumeUrl = computed(() =>
   fileUrl(lang.value === 'en' ? (user.value?.curriculum_en_url || user.value?.curriculum_url) : user.value?.curriculum_url),

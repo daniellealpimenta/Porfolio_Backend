@@ -3,19 +3,26 @@
     <div class="container-page">
       <SectionHeading as="h1" :eyebrow="t('work.eyebrow')" :title="t('work.pageTitle')" :lead="t('work.pageLead')" />
 
-      <!-- Filtros: categorias reais dos projetos, na ordem em que mais aparecem -->
-      <div class="flex flex-wrap gap-2 mb-10" role="group" :aria-label="t('work.pageTitle')" data-reveal>
-        <button
-          v-for="tab in tabs"
-          :key="tab.id"
-          type="button"
-          class="filter"
-          :aria-pressed="activeFilter === tab.id"
-          @click="setFilter(tab.id)"
-        >
-          {{ tab.label }}
-          <span class="tabular-nums text-xs opacity-70">{{ tab.count }}</span>
-        </button>
+      <!-- Filtros: categorias reais dos projetos, na ordem em que mais aparecem; a ordenação à direita -->
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-10" data-reveal>
+        <div class="flex flex-wrap gap-2" role="group" :aria-label="t('work.pageTitle')">
+          <button
+            v-for="tab in tabs"
+            :key="tab.id"
+            type="button"
+            class="filter"
+            :aria-pressed="activeFilter === tab.id"
+            @click="setFilter(tab.id)"
+          >
+            {{ tab.label }}
+            <span class="tabular-nums text-xs opacity-70">{{ tab.count }}</span>
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2" role="group" :aria-label="t('work.sortLabel')">
+          <button v-for="opt in sortOptions" :key="opt.id" type="button" class="filter" :aria-pressed="sortBy === opt.id" @click="setSort(opt.id)">
+            {{ opt.label }}
+          </button>
+        </div>
       </div>
 
       <div ref="gridRef" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -29,6 +36,7 @@
             :project="project"
             :to="`${base}/projects/${project.id}`"
             :large="i === 0 && activeFilter === 'all' && filteredProjects.length > 2"
+            :popular="popularIds.has(project.id)"
           />
         </div>
       </div>
@@ -41,7 +49,7 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { gsap } from 'gsap'
 import { useRoute } from 'vue-router'
-import { usePortfolioApi } from '~/composables/usePortfolioApi'
+import { usePortfolioApi, rankProjects, popularProjectIds } from '~/composables/usePortfolioApi'
 import { useI18n } from '~/composables/useI18n'
 import { useReveal } from '~/composables/useReveal'
 import SectionHeading from '~/components/ui/SectionHeading.vue'
@@ -53,14 +61,15 @@ const route = useRoute()
 const base = computed(() => `/${route.params.user_id}`)
 
 const activeFilter = ref('all')
+const sortBy = ref<'featured' | 'recent'>('featured')
+const sortOptions = computed(() => [
+  { id: 'featured' as const, label: t('work.sortFeatured') },
+  { id: 'recent' as const, label: t('work.sortRecent') },
+])
 
-// O mais curtido abre a lista; o resto segue do mais recente pro mais antigo
-const ordered = computed(() => {
-  const list = [...projects.value]
-  const topIndex = list.reduce((best, p, i) => (p.likes > list[best].likes ? i : best), 0)
-  if (list.length && list[topIndex].likes > 0) list.unshift(...list.splice(topIndex, 1))
-  return list
-})
+// Em destaque: fixado, depois mais curtidos. Recentes: a ordem por data que já vem da API
+const ordered = computed(() => (sortBy.value === 'featured' ? rankProjects(projects.value) : projects.value))
+const popularIds = computed(() => popularProjectIds(projects.value))
 
 const tabs = computed(() => {
   const counts = new Map<string, number>()
@@ -80,6 +89,16 @@ useReveal(pageRef, () => projects.value.length)
 async function setFilter(id: string) {
   if (id === activeFilter.value) return
   activeFilter.value = id
+  await replayGrid()
+}
+
+async function setSort(id: 'featured' | 'recent') {
+  if (id === sortBy.value) return
+  sortBy.value = id
+  await replayGrid()
+}
+
+async function replayGrid() {
   await nextTick()
   if (!gridRef.value) return
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches

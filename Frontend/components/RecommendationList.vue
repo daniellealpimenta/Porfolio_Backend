@@ -17,7 +17,7 @@
       <figcaption class="flex items-center gap-3 pt-5 border-t border-divider">
         <img
           v-if="item.recommender_avatar_url && !broken[item.id]"
-          :src="item.recommender_avatar_url"
+          :src="fileUrl(item.recommender_avatar_url)"
           alt=""
           loading="lazy"
           class="w-11 h-11 rounded-full object-cover border border-divider shrink-0"
@@ -49,12 +49,15 @@
 import { reactive } from 'vue'
 import type { Testimonial } from '~/composables/usePortfolioApi'
 import { useI18n } from '~/composables/useI18n'
+import { useFileUrl } from '~/composables/useFileUrl'
 
 defineProps<{
   recommendations: Testimonial[]
 }>()
 
 const { locale } = useI18n()
+// Fotos enviadas pelo admin ficam no banco (/files/...); links externos passam direto
+const fileUrl = useFileUrl()
 // Fotos de perfil do LinkedIn expiram ou são bloqueadas fora do LinkedIn: cai pras iniciais.
 const broken = reactive<Record<string | number, boolean>>({})
 

@@ -1,10 +1,16 @@
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException
 from Repositories.project import ProjectRepository
+from Models.project import Project
 from Models.project_like import ProjectLike
 
 from Schemas.project import ProjectCreate, ProjectResponse, ProjectBase, Category, ProjectUpdate
 from uuid import UUID
+
+# Quantas curtidas uma mesma rede (IP) pode dar num projeto. Mais de uma porque
+# escritório, faculdade e Academy dividem o mesmo IP entre várias pessoas.
+MAX_LIKES_PER_IP = 3
 
 class ProjectService:
     def __init__(self, db: Session):
@@ -12,7 +18,16 @@ class ProjectService:
 
     def create_project(self, project_data: ProjectCreate, current_user_id: UUID):
         project_data.user_id = current_user_id
+        if project_data.pinned:
+            self._unpin_others(current_user_id)
         return self.repository.create(project_data)
+
+    def _unpin_others(self, user_id: UUID, keep_id: UUID | None = None):
+        # Só um projeto fixado por usuário: fixar um novo solta o anterior
+        query = self.repository.db.query(Project).filter(Project.user_id == user_id, Project.pinned.is_(True))
+        if keep_id:
+            query = query.filter(Project.id != keep_id)
+        query.update({Project.pinned: False}, synchronize_session=False)
 
     def get_project(self, project_id: UUID):
         project = self.repository.get_by_id(project_id)
@@ -38,6 +53,8 @@ class ProjectService:
         if project.user_id != current_user_id:
             raise HTTPException(status_code=403, detail="Sem permissão para editar esse projeto")
 
+        if project_data.pinned:
+            self._unpin_others(current_user_id, keep_id=project_id)
         updated = self.repository.update(project_id, project_data)
         return updated
 
@@ -55,15 +72,27 @@ class ProjectService:
             ProjectLike.visitor_id == visitor_id
         ).first()
 
-    def like_project(self, project_id: UUID, visitor_id: str):
+    def like_project(self, project_id: UUID, visitor_id: str, ip_hash: str):
         project = self.get_project(project_id)
 
         if self._get_like(project_id, visitor_id):
             return project  # esse visitante já curtiu — idempotente, não soma de novo
 
-        self.repository.db.add(ProjectLike(project_id=project_id, visitor_id=visitor_id))
+        # Aba anônima ou cookie apagado geram um visitante novo; o IP segura isso
+        likes_from_ip = self.repository.db.query(ProjectLike).filter(
+            ProjectLike.project_id == project_id,
+            ProjectLike.ip_hash == ip_hash
+        ).count()
+        if likes_from_ip >= MAX_LIKES_PER_IP:
+            raise HTTPException(status_code=429, detail="Esta rede já curtiu esse projeto.")
+
+        self.repository.db.add(ProjectLike(project_id=project_id, visitor_id=visitor_id, ip_hash=ip_hash))
         project.likes = (project.likes or 0) + 1
-        self.repository.db.commit()
+        try:
+            self.repository.db.commit()
+        except IntegrityError:
+            # Dois cliques simultâneos do mesmo visitante: a constraint única barrou o segundo
+            self.repository.db.rollback()
         self.repository.db.refresh(project)
         return project
 

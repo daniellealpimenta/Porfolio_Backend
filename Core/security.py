@@ -4,9 +4,9 @@ import os
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from itsdangerous import BadSignature, SignatureExpired, Signer, URLSafeTimedSerializer
 
 SECRET_KEY = os.getenv("SESSION_SECRET_KEY", "")
 if not SECRET_KEY:
@@ -65,3 +65,25 @@ def verify_session_token(token: str) -> UUID | None:
         return UUID(raw)
     except (BadSignature, SignatureExpired, ValueError):
         return None
+
+
+# Curtidas de visitantes (sem login): o id do visitante é emitido e assinado pela
+# API, então um script não consegue inventar ids novos para curtir de novo.
+_visitor_signer = Signer(SECRET_KEY, salt="visitor-id")
+
+
+def create_visitor_token() -> str:
+    return _visitor_signer.sign(uuid4().hex).decode()
+
+
+def verify_visitor_token(token: str) -> str | None:
+    """Retorna o id do visitante, ou None se o token foi forjado ou é do formato antigo."""
+    try:
+        return _visitor_signer.unsign(token).decode()
+    except BadSignature:
+        return None
+
+
+def hash_ip(ip: str) -> str:
+    # Só o hash com a chave do servidor vai pro banco, nunca o IP em si (LGPD)
+    return hmac.new(SECRET_KEY.encode(), f"ip:{ip}".encode(), hashlib.sha256).hexdigest()[:32]

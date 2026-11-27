@@ -21,6 +21,8 @@ class ProjectBase(BaseModel):
     description: Optional[str] = Field(None, example="Projeto de automação financeira...")
     name_en: Optional[str] = None
     description_en: Optional[str] = None
+    icon: Optional[str] = Field(None, max_length=100)
+    pinned: bool = False
 
 class ProjectCreate(ProjectBase):
     # Ignorado/sobrescrito pelo backend com o dono real da sessão autenticada —
@@ -35,10 +37,15 @@ class ProjectUpdate(BaseModel):
     name_en: Optional[str] = None
     description_en: Optional[str] = None
     likes: Optional[int] = None
+    icon: Optional[str] = Field(None, max_length=100)
+    pinned: Optional[bool] = None
 
 class LikeIn(BaseModel):
-    # Identificador anônimo persistido num cookie no navegador (não é UUID de usuário logado)
+    # Token do visitante emitido por POST /projects/visitor (não é UUID de usuário logado)
     visitor_id: str = Field(min_length=8, max_length=100)
+
+class VisitorOut(BaseModel):
+    visitor_id: str
 
 class ProjectResponse(ProjectBase):
     id: UUID

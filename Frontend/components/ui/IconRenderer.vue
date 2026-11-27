@@ -34,18 +34,29 @@ const customFilename = computed(() => props.icon?.replace('custom:', '') ?? '')
 
 // Carrega o componente Phosphor sob demanda (por nome), em vez de empacotar a biblioteca inteira
 // (que tem ~1500 ícones) em todo lugar que renderiza um único ícone.
+// O glob lê os arquivos direto do disco: o pacote não exporta "dist/icons/*", então um
+// import() com o nome montado em string não era resolvido e todo ícone virava o PhLink.
+// Cada ícone vira um chunk pequeno, baixado só quando aparece.
+// (O PhLink fica fora: ele já vem importado acima, como reserva.)
+const iconLoaders = import.meta.glob<any>(
+  ['../../node_modules/@phosphor-icons/vue/dist/icons/Ph*.vue.mjs', '!../../node_modules/@phosphor-icons/vue/dist/icons/PhLink.vue.mjs'],
+  { import: 'default' },
+)
+const loaderByName = new Map<string, () => Promise<any>>(
+  Object.entries(iconLoaders).map(([path, load]) => [path.slice(path.lastIndexOf('/') + 1, -'.vue.mjs'.length), load]),
+)
+loaderByName.set('PhLink', () => Promise.resolve(PhLink))
+
 const asyncCache = new Map<string, ReturnType<typeof defineAsyncComponent>>()
 
 const resolvedComponent = computed(() => {
   const name = props.icon?.startsWith('phosphor:') ? props.icon.replace('phosphor:', '') : ''
-  if (!name) return PhLink
+  const load = loaderByName.get(name)
+  if (!load) return PhLink
 
   if (!asyncCache.has(name)) {
     asyncCache.set(name, defineAsyncComponent({
-      loader: () =>
-        import(`@phosphor-icons/vue/dist/icons/${name}.vue.mjs`)
-          .then((m: any) => m.default)
-          .catch(() => PhLink),
+      loader: () => load().catch(() => PhLink),
       errorComponent: PhLink
     }))
   }

@@ -3,10 +3,13 @@
     <div class="container-page">
       <NuxtLink :to="`/${route.params.user_id}/work`" class="btn btn-ghost -ml-1 mb-8">← {{ t('project.back') }}</NuxtLink>
 
-      <p v-if="loading" class="py-20 text-center text-muted" role="status">{{ t('project.loading') }}</p>
+      <!-- Com o projeto já em memória (veio da home ou do Work) a página aparece na hora,
+           para a capa do card ter onde pousar; a galeria chega depois -->
+      <p v-if="loading && !project" class="py-20 text-center text-muted" role="status">{{ t('project.loading') }}</p>
 
       <article v-else-if="project" class="flex flex-col gap-12">
-        <header class="flex flex-col gap-5 max-w-3xl" data-reveal>
+        <!-- Sem data-reveal: o topo entra com a própria troca de página -->
+        <header class="flex flex-col gap-5 max-w-3xl">
           <span class="eyebrow tabular-nums">{{ project.year }}<template v-if="project.categories.length"> · {{ project.categories.join(' · ') }}</template></span>
           <h1 class="hero-statement font-semibold small-caps text-text text-balance">{{ project.title }}</h1>
           <div v-if="projectLinks.length" class="flex flex-wrap items-center gap-3 pt-1">
@@ -26,22 +29,24 @@
         </header>
 
         <!-- Mídia principal: vídeo, senão a primeira imagem, senão a capa desenhada -->
-        <div class="card overflow-hidden" data-reveal>
+        <div class="card overflow-hidden" :style="{ viewTransitionName: coverTransitionName(project.id) }">
           <video v-if="videoMedia" controls playsinline class="w-full aspect-video bg-background">
             <source :src="videoMedia.image_path" />
             {{ t('project.noVideo') }}
           </video>
           <!-- Mesma capa dos cards: print de celular aparece inteiro em vez de cortado -->
+          <!-- Enquanto as mídias carregam, a capa do card (a mesma imagem) segura o lugar -->
           <ProjectCover
-            v-else-if="imageMedias.length"
+            v-else-if="imageMedias.length || project.cover"
             :title="project.title"
             :categories="project.categories"
-            :image="imageMedias[0].image_path"
-            :alt="pickLang(imageMedias[0], 'description', lang)"
+            :image="imageMedias[0]?.image_path || project.cover"
+            :icon="project.icon"
+            :alt="imageMedias.length ? pickLang(imageMedias[0], 'description', lang) : ''"
             large
             class="w-full aspect-video"
           />
-          <ProjectCover v-else :title="project.title" :categories="project.categories" large class="aspect-[21/9]" />
+          <ProjectCover v-else :title="project.title" :categories="project.categories" :icon="project.icon" large class="aspect-[21/9]" />
         </div>
 
         <div v-if="renderedDescription" class="markdown-content text-lg leading-relaxed text-text max-w-prose" data-reveal v-html="renderedDescription"></div>
@@ -74,7 +79,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { marked } from 'marked'
-import { usePortfolioApi, pickLang, type ProjectLink } from '~/composables/usePortfolioApi'
+import { usePortfolioApi, pickLang, coverTransitionName, type ProjectLink } from '~/composables/usePortfolioApi'
 import { useI18n } from '~/composables/useI18n'
 import { useReveal } from '~/composables/useReveal'
 import IconRenderer from '~/components/ui/IconRenderer.vue'

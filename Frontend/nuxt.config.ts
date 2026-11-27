@@ -2,6 +2,10 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   devtools: { enabled: true },
+  experimental: {
+    // Card → página do projeto como uma transição contínua (MASTER.md: Motion)
+    viewTransition: true
+  },
   modules: [
     '@nuxtjs/tailwindcss'
   ],

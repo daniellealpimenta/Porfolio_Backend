@@ -30,9 +30,9 @@
       </div>
 
       <div>
-        <label class="block text-meta text-xs text-muted mb-2">URL da Foto do Autor</label>
-        <input v-model="form.recommender_avatar_url" type="url" class="w-full bg-background border border-border rounded-xl px-4 py-3 text-text text-body focus:outline-none focus:border-primary transition-colors" placeholder="https://...">
-        <p class="text-xs text-muted mt-1.5">Opcional — sem foto, mostramos um avatar com as iniciais do nome.</p>
+        <label for="recommender-photo" class="block text-meta text-xs text-muted mb-2">Foto do autor</label>
+        <PhotoUploadField id="recommender-photo" v-model="form.recommender_avatar_url" />
+        <p class="text-xs text-muted mt-1.5">Opcional — sem foto, mostramos um avatar com as iniciais do nome. Salve a foto do perfil e envie aqui: o link copiado do LinkedIn expira em algumas semanas.</p>
       </div>
 
       <div>
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import PhotoUploadField from '~/components/ui/PhotoUploadField.vue'
 import { ref, onMounted } from 'vue'
 import { definePageMeta, useRouter, useRoute } from '#imports'
 import { usePortfolioApi } from '~/composables/usePortfolioApi'

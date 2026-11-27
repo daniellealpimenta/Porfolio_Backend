@@ -50,10 +50,21 @@ watch(() => props.experiences.length, async (len) => {
   const { ScrollTrigger } = await import('gsap/ScrollTrigger')
   gsap.registerPlugin(ScrollTrigger)
   if (!listRef.value || !progressRef.value) return
+  const list = listRef.value
+  const dots = Array.from(list.querySelectorAll<HTMLElement>('.timeline-dot'))
+  // Com o JS ligado os marcos começam vazios e acendem quando a ponta da linha passa
+  list.setAttribute('data-armed', '')
   tween = gsap.fromTo(progressRef.value, { scaleY: 0 }, {
     scaleY: 1,
     ease: 'none',
-    scrollTrigger: { trigger: listRef.value, start: 'top 75%', end: 'bottom 60%', scrub: 0.4 },
+    scrollTrigger: { trigger: list, start: 'top 75%', end: 'bottom 60%', scrub: 0.4 },
+    onUpdate() {
+      const tip = this.progress() * list.offsetHeight
+      dots.forEach(dot => {
+        const center = (dot.parentElement as HTMLElement).offsetTop + dot.offsetTop + dot.offsetHeight / 2
+        dot.classList.toggle('is-reached', center <= tip)
+      })
+    },
   })
 }, { immediate: true })
 

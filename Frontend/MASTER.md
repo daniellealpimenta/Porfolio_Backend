@@ -17,8 +17,17 @@ types itself once and the underscore keeps blinking, sections rise 24px once on 
 stagger, and cards lift 4px with the border turning primary while their hatching slides. No bounce,
 no parallax, no pulsing or pinging rings, no scroll-jacking. Reduced motion keeps opacity only.
 
+**Interaction, amended 2026-11-27.** The avatar's hatching becomes the thread of the motion: it
+draws itself when a project appears, lights up where the cursor passes (replacing the slide), and
+carries the card to the project page in one continuous 560ms power3.inOut transition. Section
+titles rise word by word from a mask, the hero's proof numbers count up once after the headline
+finishes typing, and the experience line fills with the scroll while each milestone lights up as
+the line reaches it. Still no bounce, no parallax, no scroll-jacking.
+
 **Allowed patterns:** small-caps headings, blinking underscore cursor, terminal intro screen,
-starfield on dark, grain overlay, hatched line-art covers, magnetic buttons. (The header blur listed
+starfield on dark, grain overlay, hatched line-art covers, magnetic buttons, hatching that draws
+itself, hatch spotlight on hover, masked word reveal on section titles, shared card-to-page
+transition, scroll-filled timeline, count-up proof numbers. (The header blur listed
 in the approved thesis was dropped during the build: the always-dark header turned grey over the
 cream day mode, so it stays solid.)
 
@@ -87,7 +96,8 @@ Every heading and label is small caps. No uppercase, no icon-in-heading.
 | `.card` (+ `.card-interactive`) | surface, 1px divider, 16px radius; interactive: lift 4px, border primary |
 | `.chip` | small caps, pill, divider border, muted |
 | `<SectionHeading>` | eyebrow + title + lead + action slot |
-| `<ProjectCover>` | screenshot when present, otherwise hatched line art in the category tone with the project's initials |
+| `<ProjectCover>` | screenshot when present, otherwise hatched line art in the category tone with the project's initials; the lines draw themselves once per visit and a thicker copy shows in a 120px circle under the cursor |
+| `<ProofStrip>` | hero numbers (value + label) that count up once after `<TypedText>` emits `done` |
 | `<TypedText>` | types a phrase once, then the blinking underscore |
 
 ## Motion
@@ -104,7 +114,16 @@ Every heading and label is small caps. No uppercase, no icon-in-heading.
 - Reveals: add `data-reveal` to an element (or `data-reveal-stagger` to a parent) inside a page that
   calls `useReveal(rootRef)`. Plays once at `top 88%`.
 - Headline: typed at 45ms per letter, once per visit.
-- Page transition: 320ms fade + 12px rise in, 180ms fade out.
+- Section titles (`<SectionHeading>`): words rise from a mask (yPercent 110 → 0, 560ms, 60ms
+  apart), the eyebrow's 20px rule extends from the left, eyebrow/lead/action rise 24px.
+- Page transition: View Transitions (`experimental.viewTransition`). The page fades out in 180ms
+  and rises 12px in over 320ms; an element with the same `view-transition-name` on both pages
+  (`coverTransitionName(id)`: card cover → project media) morphs in 560ms power3.inOut. Browsers
+  without the API keep the Vue transition (320ms fade + 12px rise in, 180ms fade out).
+- Hatch draw: 420ms per line, power2.out, lines spread over 600ms, initials rise after 300ms.
+- Proof count-up: 900ms power2.out; stars fill 300ms later over 700ms (clip-path, not width).
+- Timeline: the line is scrubbed by the scroll (`top 75%` → `bottom 60%`); a milestone fills when
+  the line's tip passes it. Scrub reads the scroll, it never drives it.
 - Forbidden: bounce/elastic/back easing, parallax, scroll-jacking, `animate-pulse` / `animate-ping`
   except on real loading states, animating width/height/top/left.
 - Reduced motion: reveals become a 200ms fade, typing shows the full phrase, page transition fades

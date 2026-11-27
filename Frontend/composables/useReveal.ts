@@ -24,9 +24,18 @@ export function useReveal(root: Ref<HTMLElement | null>, source?: WatchSource) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     document.documentElement.classList.add('reveal-ready')
 
-    const fresh = Array.from(root.value.querySelectorAll('[data-reveal]')).filter(el => !seen.has(el))
+    let fresh = Array.from(root.value.querySelectorAll('[data-reveal]')).filter(el => !seen.has(el))
     if (!fresh.length) return
     fresh.forEach(el => seen.add(el))
+
+    // Durante uma View Transition o navegador fotografa a página nova: o que já está
+    // na tela aparece direto (a transição é a entrada dele), senão sairia transparente
+    if (document.documentElement.classList.contains('vt-active')) {
+      const onScreen = fresh.filter(el => el.getBoundingClientRect().top < window.innerHeight)
+      onScreen.forEach(el => el.setAttribute('data-revealed', ''))
+      fresh = fresh.filter(el => !onScreen.includes(el))
+      if (!fresh.length) return
+    }
 
     if (!ctx) ctx = gsap.context(() => {}, root.value)
     ctx.add(() => {

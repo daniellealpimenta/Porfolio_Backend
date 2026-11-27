@@ -24,6 +24,11 @@ class Project(BaseORMModel):
     # Category na camada de schema (Pydantic), não por constraint no banco.
     categories: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
     likes: Mapped[int] = mapped_column(default=0, nullable=False)
+    # Ícone que identifica o projeto na capa ("phosphor:PhMagicWand" ou "custom:<arquivo>",
+    # o mesmo formato dos links); vazio = a capa mostra as iniciais
+    icon: Mapped[str] = mapped_column(nullable=True)
+    # Fixado pelo dono no admin: abre a home antes dos mais curtidos (no máximo um por usuário)
+    pinned: Mapped[bool] = mapped_column(default=False, server_default="false", nullable=False)
     date: Mapped[Date] = mapped_column(nullable=False)
     description: Mapped[str] = mapped_column(nullable=True)
     # Versões em inglês (vazio = o site usa o texto em PT)

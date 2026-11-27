@@ -9,6 +9,8 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 
+const emit = defineEmits<{ done: [] }>()
+
 const props = withDefaults(defineProps<{ text: string; speed?: number; delay?: number }>(), {
   speed: 45,  // ms por letra (MASTER.md)
   delay: 250,
@@ -27,6 +29,7 @@ function play() {
   stop()
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     shown.value = props.text
+    emit('done')
     return
   }
   shown.value = ''
@@ -35,6 +38,7 @@ function play() {
     i++
     shown.value = props.text.slice(0, i)
     if (i < props.text.length) timer = setTimeout(step, props.speed)
+    else emit('done')
   }
   timer = setTimeout(step, props.delay)
 }

@@ -9,6 +9,37 @@ export interface Project {
   desc: string // vazio quando o projeto não tem descrição
   cover?: string | null // primeira imagem do projeto; sem ela, o card desenha a capa
   date?: string // ISO, usado pra ordenar do mais recente pro mais antigo
+  pinned?: boolean // fixado no admin: abre a home antes dos mais curtidos
+  icon?: string | null // "phosphor:PhMagicWand" | "custom:<arquivo>"; sem ícone, a capa usa as iniciais
+}
+
+// Abaixo disso o selo "Mais curtido" não aparece: 1 ou 2 curtidas não dizem nada
+export const POPULAR_MIN_LIKES = 3
+
+// Ordem de destaque: o fixado primeiro, depois os mais curtidos, e o mais recente desempata
+export function rankProjects(list: Project[]): Project[] {
+  return [...list].sort((a, b) =>
+    Number(!!b.pinned) - Number(!!a.pinned)
+    || b.likes - a.likes
+    || (b.date || '').localeCompare(a.date || ''),
+  )
+}
+
+// Mesmo nome na capa do card e na mídia da página do projeto: com ele o navegador
+// leva uma até a outra na troca de página (View Transitions)
+export function coverTransitionName(id: Project['id']): string {
+  return `cover-${String(id).replace(/[^a-zA-Z0-9_-]/g, '')}`
+}
+
+// Os 3 mais curtidos que passam do mínimo ganham o selo
+export function popularProjectIds(list: Project[]): Set<Project['id']> {
+  return new Set(
+    [...list]
+      .filter(p => p.likes >= POPULAR_MIN_LIKES)
+      .sort((a, b) => b.likes - a.likes)
+      .slice(0, 3)
+      .map(p => p.id),
+  )
 }
 
 export interface ProjectLink {
@@ -94,14 +125,12 @@ export function pickLang(raw: any, field: string, lang: 'pt' | 'en'): string {
   return (lang === 'en' && raw?.[`${field}_en`]) || raw?.[field] || ''
 }
 
-// Identificador anônimo persistido em cookie — usado só pra saber, no backend,
-// se ESTE navegador já curtiu um projeto (sem precisar de login de visitante).
-function getVisitorId(): string {
-  const cookie = useCookie<string | null>('visitor_id', { maxAge: 60 * 60 * 24 * 365 * 2 })
-  if (!cookie.value) {
-    cookie.value = crypto.randomUUID()
-  }
-  return cookie.value
+// Identificador anônimo emitido e assinado pela API (POST /projects/visitor) e
+// guardado em cookie — usado só pra saber, no backend, se ESTE navegador já
+// curtiu um projeto (sem precisar de login de visitante). Só é pedido no
+// primeiro like, pra não gastar o limite de emissão da rede à toa.
+function visitorCookie() {
+  return useCookie<string | null>('visitor_token', { maxAge: 60 * 60 * 24 * 365 * 2, sameSite: 'lax' })
 }
 
 function indexById(list: any[]): Record<string, any> {
@@ -144,7 +173,7 @@ export function usePortfolioApi() {
         raw.value = { user: userRes }
         user.value = { ...userRes }
         const actualUserId = userRes.id // Always the UUID
-        const visitorId = getVisitorId()
+        const visitorToken = visitorCookie().value
 
         // 2. Fetch dependencies using the actual UUID
         // Sem fallback pra "buscar tudo" — cada portfólio é isolado por usuário
@@ -157,7 +186,9 @@ export function usePortfolioApi() {
           $fetch<any[]>(`${API_BASE_URL}/experiences/user/${actualUserId}`, { timeout: 8000 }),
           $fetch<any[]>(`${API_BASE_URL}/certificates/user/${actualUserId}`, { timeout: 8000 }),
           $fetch<any[]>(`${API_BASE_URL}/recommendations/user/${actualUserId}`, { timeout: 8000 }),
-          $fetch<string[]>(`${API_BASE_URL}/projects/liked/${visitorId}`, { timeout: 8000 }).catch(() => [])
+          visitorToken
+            ? $fetch<string[]>(`${API_BASE_URL}/projects/liked/${encodeURIComponent(visitorToken)}`, { timeout: 8000 }).catch(() => [])
+            : Promise.resolve([] as string[])
         ])
 
         const likedIds = new Set(likedRes.status === 'fulfilled' ? likedRes.value : [])
@@ -175,7 +206,9 @@ export function usePortfolioApi() {
               categories: p.categories || [],
               desc: p.description || p.desc || '',
               cover: p.cover_image || null,
-              date: p.date || ''
+              date: p.date || '',
+              pinned: !!p.pinned,
+              icon: p.icon || null
             }))
             .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
         }
@@ -293,11 +326,26 @@ export function usePortfolioApi() {
   }
   // Curtida é pública (qualquer visitante pode curtir) — usa os endpoints dedicados,
   // não a rota de update geral (que agora exige login).
+  async function ensureVisitorToken(fresh = false): Promise<string> {
+    const cookie = visitorCookie()
+    if (!cookie.value || fresh) {
+      const res = await $fetch<{ visitor_id: string }>(`${API_BASE_URL}/projects/visitor`, { method: 'POST' })
+      cookie.value = res.visitor_id
+    }
+    return cookie.value!
+  }
   async function likeProject(id: string, liked: boolean) {
-    return await $fetch(`${API_BASE_URL}/projects/${id}/${liked ? 'like' : 'unlike'}`, {
+    const send = async (token: string) => $fetch(`${API_BASE_URL}/projects/${id}/${liked ? 'like' : 'unlike'}`, {
       method: 'POST',
-      body: { visitor_id: getVisitorId() }
+      body: { visitor_id: token }
     })
+    try {
+      return await send(await ensureVisitorToken())
+    } catch (e: any) {
+      // Token inválido (chave do servidor trocou): pede outro e tenta uma vez
+      if (e?.statusCode !== 401) throw e
+      return await send(await ensureVisitorToken(true))
+    }
   }
   async function deleteProject(id: string) {
     await $fetch(`${API_BASE_URL}/projects/${id}`, { method: 'DELETE', credentials: 'include' })

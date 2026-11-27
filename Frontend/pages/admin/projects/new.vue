@@ -50,6 +50,20 @@
       </div>
 
       <div>
+        <label class="block text-meta text-xs text-muted mb-2">Ícone do projeto</label>
+        <IconPicker v-model="form.icon" />
+        <p class="text-xs text-muted mt-1.5">Aparece no meio da capa desenhada e num selo sobre o print. Sem ícone, a capa usa as iniciais.</p>
+      </div>
+
+      <label class="flex items-start gap-3 cursor-pointer">
+        <input v-model="form.pinned" type="checkbox" class="mt-1 accent-primary">
+        <span>
+          <span class="block text-sm text-text">Fixar na home</span>
+          <span class="block text-xs text-muted">Abre a seção de projetos antes dos mais curtidos. Só um projeto fica fixado: fixar este solta o anterior.</span>
+        </span>
+      </label>
+
+      <div>
         <label class="block text-meta text-xs text-muted mb-2">Links do Projeto</label>
         <ProjectLinksEditor v-model="links" />
       </div>
@@ -73,6 +87,7 @@ import { ref } from 'vue'
 import { definePageMeta, useRouter } from '#imports'
 import { usePortfolioApi } from '~/composables/usePortfolioApi'
 import { useAuth } from '~/composables/useAuth'
+import IconPicker from '~/components/ui/IconPicker.vue'
 import ProjectLinksEditor, { type EditableProjectLink } from '~/components/ProjectLinksEditor.vue'
 
 definePageMeta({ layout: 'admin', middleware: 'auth' })
@@ -90,7 +105,9 @@ const form = ref({
   description: '',
   description_en: '',
   // A API exige a data; começa em hoje
-  date: new Date().toISOString().slice(0, 10)
+  date: new Date().toISOString().slice(0, 10),
+  pinned: false,
+  icon: ''
 })
 
 const links = ref<EditableProjectLink[]>([])
