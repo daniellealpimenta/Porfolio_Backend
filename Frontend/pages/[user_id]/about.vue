@@ -52,12 +52,20 @@
       </div>
     </section>
 
-    <!-- VALORES E HOBBIES -->
-    <section class="section border-t border-divider" aria-labelledby="values-title">
+    <!-- MOMENTOS: viagens e experiências com fotos (só aparece quando há algum cadastrado) -->
+    <section v-if="moments.length" class="section border-t border-divider" aria-labelledby="moments-title">
       <div class="container-page">
-        <SectionHeading id="values-title" :title="t('about.values')" />
+        <SectionHeading id="moments-title" :eyebrow="t('moments.eyebrow')" :title="t('moments.title')" :lead="t('moments.lead')" />
+        <MomentList :moments="moments" />
+      </div>
+    </section>
+
+    <!-- VALORES E HOBBIES (cadastrados no admin; só aparece quando há algum) -->
+    <section v-if="traits.length" class="section border-t border-divider" aria-labelledby="values-title">
+      <div class="container-page">
+        <SectionHeading id="values-title" :title="t('about.values')" :lead="t('traits.lead')" />
         <div data-reveal>
-          <RadialOrbitalTimeline :timeline-data="orbitalData" />
+          <TraitOrbit :traits="traits" />
         </div>
       </div>
     </section>
@@ -81,95 +89,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { gsap } from 'gsap'
 import { useRoute } from 'vue-router'
-import { PhCalendar, PhCode, PhFileText, PhUser, PhClock } from '@phosphor-icons/vue'
 import { usePortfolioApi } from '~/composables/usePortfolioApi'
 import { useFileUrl } from '~/composables/useFileUrl'
 import { useI18n } from '~/composables/useI18n'
 import { useReveal } from '~/composables/useReveal'
-import RadialOrbitalTimeline, { type TimelineItem } from '~/components/ui/RadialOrbitalTimeline.vue'
+import TraitOrbit from '~/components/TraitOrbit.vue'
 import SectionHeading from '~/components/ui/SectionHeading.vue'
 import ExperienceTimeline from '~/components/ExperienceTimeline.vue'
 import CertificateList from '~/components/CertificateList.vue'
+import MomentList from '~/components/MomentList.vue'
 import SocialLinks from '~/components/SocialLinks.vue'
 
 const route = useRoute()
-const { user, experiences, certificates, loadData } = usePortfolioApi()
-const { t, lang } = useI18n()
+const { user, experiences, certificates, moments, traits, loadData } = usePortfolioApi()
+const { t } = useI18n()
 const fileUrl = useFileUrl()
-
-const orbitalData = computed<TimelineItem[]>(() => {
-  const en = lang.value === 'en'
-  return [
-    {
-      id: 1,
-      title: en ? 'Planning & Thesis' : 'Planejamento & TCC',
-      date: '2026',
-      content: en
-        ? 'Building AgroBot, the final project of my Software Engineering degree, in Swift.'
-        : 'Desenvolvimento do AgroBot, projeto final do curso de Engenharia de Software em Swift.',
-      category: en ? 'Engineering' : 'Engenharia',
-      icon: PhCalendar,
-      relatedIds: [2, 3],
-      status: 'in-progress',
-      energy: 100,
-    },
-    {
-      id: 2,
-      title: en ? 'Swift Mobile Dev' : 'Dev. Mobile Swift',
-      date: '2025-2026',
-      content: en
-        ? 'Native iOS apps with Swift, SwiftUI and SwiftData at the Apple Developer Academy.'
-        : 'Construção de aplicativos iOS nativos com Swift, SwiftUI e SwiftData na Apple Developer Academy.',
-      category: 'Mobile',
-      icon: PhCode,
-      relatedIds: [1, 4],
-      status: 'completed',
-      energy: 95,
-    },
-    {
-      id: 3,
-      title: en ? 'Web Systems & APIs' : 'Sistemas Web & APIs',
-      date: '2024-2025',
-      content: en
-        ? 'Rebuilding systems in Angular, FastAPI/Node.js APIs and process automation.'
-        : 'Reconstrução de sistemas em Angular, APIs FastAPI/Node.js e automação de processos.',
-      category: 'Backend',
-      icon: PhFileText,
-      relatedIds: [1, 5],
-      status: 'completed',
-      energy: 90,
-    },
-    {
-      id: 4,
-      title: en ? 'UI/UX & Prototypes' : 'UI/UX & Protótipos',
-      date: '2024',
-      content: en
-        ? 'Interface design in Figma with a focus on user experience and usability.'
-        : 'Design de interfaces no Figma com foco em experiência do usuário e usabilidade.',
-      category: 'Design',
-      icon: PhUser,
-      relatedIds: [2],
-      status: 'completed',
-      energy: 85,
-    },
-    {
-      id: 5,
-      title: en ? 'Software Eng. Degree' : 'Graduação Eng. Software',
-      date: en ? '2023-Present' : '2023-Presente',
-      content: en
-        ? 'An education that brings together systems engineering, databases and IT governance.'
-        : 'Formação acadêmica unindo engenharia de sistemas, bancos de dados e governança de TI.',
-      category: en ? 'Academic' : 'Acadêmico',
-      icon: PhClock,
-      relatedIds: [3],
-      status: 'completed',
-      energy: 80,
-    },
-  ]
-})
 
 const pageRef = ref<HTMLElement | null>(null)
 const photoRef = ref<HTMLElement | null>(null)
@@ -186,7 +123,7 @@ useGsap(pageRef, () => {
     .fromTo(lines, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.56, stagger: 0.06, clearProps: 'transform' }, '-=0.36')
 })
 
-useReveal(pageRef, () => [experiences.value.length, certificates.value.length])
+useReveal(pageRef, () => [experiences.value.length, certificates.value.length, moments.value.length, traits.value.length])
 
 onMounted(() => {
   loadData(route.params.user_id as string)

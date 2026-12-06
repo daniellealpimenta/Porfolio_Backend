@@ -80,6 +80,24 @@ export interface Certificate {
   digital_certificate_url?: string
 }
 
+export interface Moment {
+  id: string
+  title: string
+  location: string
+  category: 'trip' | 'work' | 'event' | null
+  date: string
+  description: string
+  photos: string[]
+}
+
+export interface Trait {
+  id: string
+  kind: 'value' | 'hobby'
+  title: string
+  description: string
+  icon: string | null
+}
+
 export interface Testimonial {
   id: string | number
   name: string
@@ -146,6 +164,8 @@ export function usePortfolioApi() {
   const experiences = useState<Experience[]>('portfolio-experiences', () => [])
   const certificates = useState<Certificate[]>('portfolio-certificates', () => [])
   const testimonials = useState<Testimonial[]>('portfolio-testimonials', () => [])
+  const moments = useState<Moment[]>('portfolio-moments', () => [])
+  const traits = useState<Trait[]>('portfolio-traits', () => [])
   const loading = useState('portfolio-loading', () => false)
   // Respostas cruas da API (com os campos PT e _en), pra trocar de idioma sem buscar de novo
   const raw = useState<Record<string, Record<string, any>>>('portfolio-raw', () => ({}))
@@ -179,13 +199,15 @@ export function usePortfolioApi() {
         // Sem fallback pra "buscar tudo" — cada portfólio é isolado por usuário
         // agora, então um erro/timeout aqui deve resultar em lista vazia, não
         // nos dados de outra pessoa.
-        const [projRes, toolRes, skillRes, expRes, certRes, testRes, likedRes] = await Promise.allSettled([
+        const [projRes, toolRes, skillRes, expRes, certRes, testRes, momentRes, traitRes, likedRes] = await Promise.allSettled([
           $fetch<any[]>(`${API_BASE_URL}/projects/user/${actualUserId}`, { timeout: 8000 }),
           $fetch<any[]>(`${API_BASE_URL}/tools/user/${actualUserId}`, { timeout: 8000 }),
           $fetch<any[]>(`${API_BASE_URL}/skills/user/${actualUserId}`, { timeout: 8000 }),
           $fetch<any[]>(`${API_BASE_URL}/experiences/user/${actualUserId}`, { timeout: 8000 }),
           $fetch<any[]>(`${API_BASE_URL}/certificates/user/${actualUserId}`, { timeout: 8000 }),
           $fetch<any[]>(`${API_BASE_URL}/recommendations/user/${actualUserId}`, { timeout: 8000 }),
+          $fetch<any[]>(`${API_BASE_URL}/moments/user/${actualUserId}`, { timeout: 8000 }),
+          $fetch<any[]>(`${API_BASE_URL}/traits/user/${actualUserId}`, { timeout: 8000 }),
           visitorToken
             ? $fetch<string[]>(`${API_BASE_URL}/projects/liked/${encodeURIComponent(visitorToken)}`, { timeout: 8000 }).catch(() => [])
             : Promise.resolve([] as string[])
@@ -264,6 +286,30 @@ export function usePortfolioApi() {
           }))
         }
 
+        if (momentRes.status === 'fulfilled' && Array.isArray(momentRes.value)) {
+          raw.value.moments = indexById(momentRes.value)
+          moments.value = momentRes.value.map(m => ({
+            id: m.id,
+            title: m.title,
+            location: m.location || '',
+            category: m.category || null,
+            date: m.date || '',
+            description: m.description || '',
+            photos: m.photos || []
+          }))
+        }
+
+        if (traitRes.status === 'fulfilled' && Array.isArray(traitRes.value)) {
+          raw.value.traits = indexById(traitRes.value)
+          traits.value = traitRes.value.map(tr => ({
+            id: tr.id,
+            kind: tr.kind,
+            title: tr.title,
+            description: tr.description || '',
+            icon: tr.icon || null
+          }))
+        }
+
         applyLanguage()
         loadedFor.value = userIdOrUsername
       }
@@ -301,6 +347,14 @@ export function usePortfolioApi() {
     for (const t of testimonials.value) {
       const src = r.testimonials?.[t.id]
       if (src) { t.quote = pickLang(src, 'description', l); t.description = t.quote }
+    }
+    for (const m of moments.value) {
+      const src = r.moments?.[m.id]
+      if (src) { m.title = pickLang(src, 'title', l); m.description = pickLang(src, 'description', l) }
+    }
+    for (const tr of traits.value) {
+      const src = r.traits?.[tr.id]
+      if (src) { tr.title = pickLang(src, 'title', l); tr.description = pickLang(src, 'description', l) }
     }
   }
 
@@ -432,6 +486,38 @@ export function usePortfolioApi() {
     if (user.value) await loadData(user.value.id, true)
   }
 
+  // Moments
+  async function createMoment(data: any) {
+    const res = await $fetch(`${API_BASE_URL}/moments/`, { method: 'POST', body: data, credentials: 'include' })
+    if (user.value) await loadData(user.value.id, true)
+    return res
+  }
+  async function updateMoment(id: string, data: any) {
+    const res = await $fetch(`${API_BASE_URL}/moments/${id}`, { method: 'PATCH', body: data, credentials: 'include' })
+    if (user.value) await loadData(user.value.id, true)
+    return res
+  }
+  async function deleteMoment(id: string) {
+    await $fetch(`${API_BASE_URL}/moments/${id}`, { method: 'DELETE', credentials: 'include' })
+    if (user.value) await loadData(user.value.id, true)
+  }
+
+  // Traits (valores e hobbies)
+  async function createTrait(data: any) {
+    const res = await $fetch(`${API_BASE_URL}/traits/`, { method: 'POST', body: data, credentials: 'include' })
+    if (user.value) await loadData(user.value.id, true)
+    return res
+  }
+  async function updateTrait(id: string, data: any) {
+    const res = await $fetch(`${API_BASE_URL}/traits/${id}`, { method: 'PATCH', body: data, credentials: 'include' })
+    if (user.value) await loadData(user.value.id, true)
+    return res
+  }
+  async function deleteTrait(id: string) {
+    await $fetch(`${API_BASE_URL}/traits/${id}`, { method: 'DELETE', credentials: 'include' })
+    if (user.value) await loadData(user.value.id, true)
+  }
+
   // Project Images
   async function getProjectImages(projectId: string) {
     return await $fetch<any[]>(`${API_BASE_URL}/project-images/project/${projectId}`)
@@ -447,7 +533,7 @@ export function usePortfolioApi() {
   }
 
   // Uploads (fotos e PDFs ficam no banco; devolve o caminho /files/<id>.<ext>, resolvido com useFileUrl)
-  async function uploadFile(file: File, folder: 'avatars' | 'curriculums' | 'tests'): Promise<string> {
+  async function uploadFile(file: File, folder: 'avatars' | 'photos' | 'curriculums' | 'tests'): Promise<string> {
     const form = new FormData()
     form.append('folder', folder)
     form.append('file', file)
@@ -475,7 +561,7 @@ export function usePortfolioApi() {
 
   // Admin: registro completo, direto da API (os dados do site público são
   // simplificados pra exibição e não têm todos os campos dos formulários)
-  async function getRecord<T = any>(resource: 'projects' | 'skills' | 'tools' | 'experiences' | 'certificates' | 'recommendations', id: string) {
+  async function getRecord<T = any>(resource: 'projects' | 'skills' | 'tools' | 'experiences' | 'certificates' | 'recommendations' | 'moments' | 'traits', id: string) {
     return await $fetch<T>(`${API_BASE_URL}/${resource}/${id}`, { credentials: 'include' })
   }
 
@@ -503,6 +589,8 @@ export function usePortfolioApi() {
     experiences,
     certificates,
     testimonials,
+    moments,
+    traits,
     loading,
     loadData,
     applyLanguage,
@@ -535,6 +623,12 @@ export function usePortfolioApi() {
     createRecommendation,
     updateRecommendation,
     deleteRecommendation,
+    createMoment,
+    updateMoment,
+    deleteMoment,
+    createTrait,
+    updateTrait,
+    deleteTrait,
     sendContactMessage,
     getRecord,
     importSystemData,

@@ -23,6 +23,8 @@ import Models.certificate
 import Models.experience
 import Models.skill
 import Models.recommendation
+import Models.moment
+import Models.trait
 import Models.stored_file
 
 from Routes.auth import router as auth_router
@@ -35,6 +37,8 @@ from Routes.tool import router as tool_router
 from Routes.experience import router as experience_router
 from Routes.certificate import router as certificate_router
 from Routes.recommendation import router as recommendation_router
+from Routes.moment import router as moment_router
+from Routes.trait import router as trait_router
 from Routes.contact import router as contact_router
 from Routes.system import router as system_router
 from Routes.resume_analysis import router as resume_analysis_router
@@ -76,6 +80,8 @@ app.include_router(tool_router)
 app.include_router(experience_router)
 app.include_router(certificate_router)
 app.include_router(recommendation_router)
+app.include_router(moment_router)
+app.include_router(trait_router)
 app.include_router(contact_router)
 app.include_router(system_router)
 app.include_router(resume_analysis_router)

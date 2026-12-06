@@ -14,6 +14,7 @@ PDF_TYPES = {"application/pdf": "pdf"}
 # Pasta -> tipos aceitos (mesmas pastas que o bucket do Supabase usava)
 FOLDERS = {
     "avatars": IMAGE_TYPES,
+    "photos": IMAGE_TYPES,
     "curriculums": PDF_TYPES,
     "tests": PDF_TYPES,
 }

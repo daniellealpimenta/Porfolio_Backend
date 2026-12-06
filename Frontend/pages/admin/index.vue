@@ -120,6 +120,36 @@
           <span v-else>{{ testimonials.length }} recomendações</span>
         </p>
       </NuxtLink>
+
+      <!-- Momentos -->
+      <NuxtLink to="/admin/moments" class="bg-surface border border-border rounded-2xl p-6 hover:-translate-y-1 transition-transform group">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <span class="text-meta text-xs text-muted group-hover:text-teal-400 transition-colors">Gerenciar &rarr;</span>
+        </div>
+        <h3 class="text-h2 text-text text-xl mb-1">Momentos</h3>
+        <p class="text-body text-muted text-sm">
+          <span v-if="loading" class="animate-pulse">...</span>
+          <span v-else>{{ moments.length }} momentos</span>
+        </p>
+      </NuxtLink>
+
+      <!-- Valores e hobbies -->
+      <NuxtLink to="/admin/traits" class="bg-surface border border-border rounded-2xl p-6 hover:-translate-y-1 transition-transform group">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-400 flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </div>
+          <span class="text-meta text-xs text-muted group-hover:text-violet-400 transition-colors">Gerenciar &rarr;</span>
+        </div>
+        <h3 class="text-h2 text-text text-xl mb-1">Valores e Hobbies</h3>
+        <p class="text-body text-muted text-sm">
+          <span v-if="loading" class="animate-pulse">...</span>
+          <span v-else>{{ traits.length }} itens</span>
+        </p>
+      </NuxtLink>
     </div>
   </div>
 </template>
@@ -135,7 +165,7 @@ definePageMeta({
   middleware: 'auth'
 })
 
-const { user, projects, skills, experiences, tools, certificates, testimonials, loading, loadData, importSystemData, exportSystemData } = usePortfolioApi()
+const { user, projects, skills, experiences, tools, certificates, testimonials, moments, traits, loading, loadData, importSystemData, exportSystemData } = usePortfolioApi()
 const { adminUserId } = useAuth()
 
 const fileInput = ref<HTMLInputElement | null>(null)
